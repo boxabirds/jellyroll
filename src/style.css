@@ -321,7 +321,7 @@ body:has(#name-entry.shown) #worn-out, body:has(#scoreboard.shown) #worn-out { o
 .score-note { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.35; min-height: 1em; }
 
 #scoreboard {
-  position: fixed; inset: 0; z-index: 8; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 18px;
+  position: fixed; inset: 0; z-index: 10; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 18px;
   background: rgb(36 28 58 / 62%); backdrop-filter: blur(5px); color: #fff; text-align: center;
   opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s;
 }
@@ -480,4 +480,15 @@ body:has(#debug-gate.shown) .touch-controls, body:has(#debug-gate.shown) #poweru
 .sp-resume:active { transform: translateY(3px); box-shadow: 0 2px 0 #2b2140; }
 #splash .sp-resume:not([hidden]) ~ .sp-play { background: #fff; font-size: 16px; padding: 9px 26px; }
 
+.sp-table {
+  font: inherit; font-weight: 700; font-size: 15px; padding: 7px 18px; border-radius: 999px; cursor: pointer; text-shadow: none;
+  border: 2px solid rgb(255 255 255 / 70%); background: rgb(255 255 255 / 14%); color: #fff;
+}
+.sp-table:hover, .sp-table:focus-visible { background: rgb(255 255 255 / 28%); }
+.sp-table kbd { margin-left: 6px; opacity: 0.7; }
+@media (pointer: coarse) { .sp-table kbd { display: none; } }
+body:has(#scoreboard.shown) #splash .sp-bottom, body:has(#scoreboard.shown) #splash .sp-top { visibility: hidden; }
+.sp-install { margin: 0; font-size: 13px; opacity: 0.8; text-align: center; }
+.sp-install[hidden] { display: none; }
+.touch-small[hidden] { display: none; }
 .sp-version { margin: 0; font-size: 12px; font-weight: 600; opacity: 0.6; letter-spacing: 0.02em; }

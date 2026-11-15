@@ -5,14 +5,11 @@
  */
 import type { Ball } from '../game/physics.ts';
 import type { Frost } from '../game/frost-store.ts';
-import { MAX_GAP_SECONDS, MS_PER_SECOND } from '../shared/run-rules.ts';
+import { MAX_RUN_SECONDS, MS_PER_SECOND } from '../shared/run-rules.ts';
 
 export const SNAPSHOT_VERSION = 1;
-/**
- * A run can be picked up again for this long after it was last saved: inside the score server's limit on silence between check-ins
- * (a run quiet for longer stops being verified), less a margin for loading.
- */
-export const RESUME_MAX_AGE_MS = (MAX_GAP_SECONDS - 60) * MS_PER_SECOND;
+/** A run can be picked up again for this long after it was last saved (a roll left for longer is not one the player expects back). */
+export const RESUME_MAX_AGE_MS = 60 * 60 * MS_PER_SECOND;
 /** A run shorter than this is not worth offering back. */
 export const RESUME_MIN_METRES = 30;
 
@@ -30,7 +27,17 @@ export interface RunSnapshot {
 export function canResume(snapshot: RunSnapshot | null | undefined, now: number): snapshot is RunSnapshot {
   if (!snapshot || snapshot.version !== SNAPSHOT_VERSION || !snapshot.ball) return false;
   if (!Number.isFinite(snapshot.savedAt) || now - snapshot.savedAt > RESUME_MAX_AGE_MS || now < snapshot.savedAt) return false;
+  if (startedTooLongAgo(snapshot.token, now)) return false;
   return !snapshot.ball.wornOut && snapshot.ball.distance >= RESUME_MIN_METRES;
+}
+
+/** Margin for this device's clock differing from the server's, and for the time the page takes to load (seconds). */
+const CLOCK_MARGIN_SECONDS = 10 * 60;
+
+/** The score server would refuse a run this old, so there is no point carrying it on. The token says when the server started it. */
+function startedTooLongAgo(token: string | null, now: number): boolean {
+  const startedMs = Number(token?.split('.')[1]);
+  return Number.isFinite(startedMs) && now - startedMs > (MAX_RUN_SECONDS - CLOCK_MARGIN_SECONDS) * MS_PER_SECOND;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object';

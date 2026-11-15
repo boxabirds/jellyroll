@@ -1,5 +1,5 @@
 /** Runs: registered when a game starts, checked in on while it is played, spent when its score is accepted. */
-import { HEARTBEAT_SECONDS, LEADERBOARD_SIZE, MAX_GAP_SECONDS, MAX_RUN_SECONDS, MS_PER_SECOND, maxDistance } from '../../src/shared/run-rules.ts';
+import { HEARTBEAT_SECONDS, LEADERBOARD_SIZE, MAX_RUN_SECONDS, MS_PER_SECOND, maxDistance } from '../../src/shared/run-rules.ts';
 import type { Refusal } from '../../src/shared/run-rules.ts';
 import type { Env } from './env.ts';
 import { randomId, signToken, verifyToken } from './token.ts';
@@ -21,14 +21,15 @@ async function loadRun(env: Env, token: unknown): Promise<RunRow | null> {
   return row && row.started_ms === claims.startedMs ? row : null;
 }
 
-/** True when the distance and timing of a report could not have come from a real jelly. */
+/**
+ * True when the distance of a report could not have come from a real jelly: further than top speed allows since the last check-in or
+ * since the start. Silence and a distance a little behind the last report are not impossible (a page in the background, a restart from a
+ * saved copy a few seconds old), so they are never held against a run.
+ */
 function impossible(run: RunRow, distance: number, now: number): boolean {
   const sinceLast = (now - run.last_ms) / MS_PER_SECOND;
   const sinceStart = (now - run.started_ms) / MS_PER_SECOND;
-  return sinceLast > MAX_GAP_SECONDS
-    || distance < run.last_distance
-    || distance - run.last_distance > maxDistance(sinceLast)
-    || distance > maxDistance(sinceStart);
+  return distance - run.last_distance > maxDistance(sinceLast) || distance > maxDistance(sinceStart);
 }
 
 export type BeatResult = { ok: true } | { ok: false; status: 401 | 409 };
@@ -42,7 +43,8 @@ export async function recordHeartbeat(env: Env, token: unknown, distance: number
     await env.DB.prepare('UPDATE runs SET status = ?2 WHERE id = ?1 AND status = ?3').bind(run.id, 'unverified', 'registered').run();
     return { ok: true };
   }
-  await env.DB.prepare('UPDATE runs SET last_ms = ?2, last_distance = ?3 WHERE id = ?1 AND status = ?4')
+  // The furthest distance reported stays on record, so a restart from an older saved copy cannot move it back.
+  await env.DB.prepare('UPDATE runs SET last_ms = ?2, last_distance = MAX(last_distance, ?3) WHERE id = ?1 AND status = ?4')
     .bind(run.id, now, distance, 'registered').run();
   return { ok: true };
 }
@@ -55,7 +57,6 @@ async function checkRun(env: Env, token: unknown, distance: number, now: number)
   if (!run) return { ok: false, status: 401, refusal: 'not-verified' };
   if (run.status === 'spent' || run.status === 'unverified') return { ok: false, status: 409, refusal: 'not-verified' };
   if ((now - run.started_ms) / MS_PER_SECOND > MAX_RUN_SECONDS) return { ok: false, status: 410, refusal: 'too-long' };
-  if ((now - run.last_ms) / MS_PER_SECOND > MAX_GAP_SECONDS) return { ok: false, status: 409, refusal: 'not-verified' };
   if (distance - run.last_distance > maxDistance((now - run.last_ms) / MS_PER_SECOND)
     || distance > maxDistance((now - run.started_ms) / MS_PER_SECOND)) {
     return { ok: false, status: 422, refusal: 'not-possible' };

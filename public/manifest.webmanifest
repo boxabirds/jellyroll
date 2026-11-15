@@ -1,0 +1,16 @@
+{
+  "name": "Jelly Roll",
+  "short_name": "Jelly Roll",
+  "description": "An endless downhill for one small jelly.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#bfe3f2",
+  "theme_color": "#bfe3f2",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

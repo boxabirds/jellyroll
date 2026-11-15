@@ -21,7 +21,7 @@ function ordinal(n: number): string {
 }
 
 const REFUSALS: Readonly<Record<string, string>> = {
-  'not-verified': "This roll couldn't be checked, so it can't go on the world table.",
+  'not-verified': "The score server didn't recognise this roll (it may have been unreachable when the roll began), so it can't go on the world table.",
   'too-long': 'This roll ran too long to count.',
   'not-possible': "This roll couldn't be counted.",
   'not-top': `Only the top ${LEADERBOARD_SIZE} rolls go on the leaderboard, and this one did not make it.`,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MAX_RUN_SECONDS } from '../src/shared/run-rules.ts';
 import { RESUME_MAX_AGE_MS, RESUME_MIN_METRES, SNAPSHOT_VERSION, assignDeep, canResume, type RunSnapshot } from '../src/app/run-snapshot.ts';
 import { createBall, grantGlass, stepBall, wantPowerup } from '../src/game/physics.ts';
 import { courseCenter, terrainHeight } from '../src/game/terrain.ts';
@@ -64,5 +65,7 @@ test('a saved run is offered back only while it is recent, real, the right versi
   assert.equal(canResume({ ...good, savedAt: now + 60_000 }, now), false, 'from the future');
   assert.equal(canResume({ ...good, ball: { ...ball, distance: RESUME_MIN_METRES - 1 } as typeof ball }, now), false, 'too short to matter');
   assert.equal(canResume({ ...good, ball: { ...ball, wornOut: true } as typeof ball }, now), false, 'the run had ended');
-  assert.ok(RESUME_MAX_AGE_MS < 300_000, 'inside the server\'s limit on silence between check-ins');
+  const startedLongAgo = `${'a'.repeat(32)}.${now - MAX_RUN_SECONDS * 1000}.${'b'.repeat(64)}`;
+  assert.equal(canResume({ ...good, token: startedLongAgo }, now), false, 'the server would refuse a run that old');
+  assert.ok(RESUME_MAX_AGE_MS < MAX_RUN_SECONDS * 1000, 'inside the longest run the server will count');
 });

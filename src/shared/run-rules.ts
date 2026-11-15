@@ -6,10 +6,12 @@ import { MAX_SPEED } from '../game/tuning.ts';
 
 /** How often a running game checks in with the server. */
 export const HEARTBEAT_SECONDS = 5;
-/** Longest silence between check-ins before a run stops being verified. Covers a tab left in the background. */
-export const MAX_GAP_SECONDS = 300;
-/** Longest run the server will turn into a score. */
-export const MAX_RUN_SECONDS = 2 * 60 * 60;
+/**
+ * Longest run (from its start to its score, pauses and crashes included) the server will turn into a score. It is also what bounds the
+ * distance a run may claim, so it stays modest. Silence between check-ins is not limited: a page in the background, a locked phone
+ * or a crash and restart all look the same to the server, and none of them is cheating.
+ */
+export const MAX_RUN_SECONDS = 6 * 60 * 60;
 /** Extra distance allowed on top of top speed, for timing jitter and the first steps. */
 export const SLACK_METRES = 60;
 /** Fraction added to the top speed's distance, for network timing noise between the game and the server. */

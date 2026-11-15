@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MAX_GAP_SECONDS, MAX_RUN_SECONDS, MS_PER_SECOND, SLACK_METRES, maxDistance } from '../src/shared/run-rules.ts';
+import { MAX_RUN_SECONDS, MS_PER_SECOND, SLACK_METRES, maxDistance } from '../src/shared/run-rules.ts';
 import { signToken, verifyToken } from '../worker/src/token.ts';
 import { makeStack, runStatus, scoreCount } from './worker-helpers.ts';
 
@@ -57,17 +57,34 @@ test('TC-04 a heartbeat exactly on the bound stays registered', async () => {
   } finally { await stack.close(); }
 });
 
-test('TC-05 a heartbeat after the longest gap marks the run unverified; exactly on the gap does not', async () => {
+test('TC-05 a long silence (tab hidden, phone locked, game crashed and restarted) never costs a genuine roll its place', async () => {
   const stack = await makeStack();
   try {
-    const onGap = await stack.start();
-    stack.clock.now += seconds(MAX_GAP_SECONDS);
-    await stack.call('POST', '/api/run/beat', { token: onGap, distance: 0 });
-    assert.equal(await runStatus(stack, onGap), 'registered');
-    const late = await stack.start();
-    stack.clock.now += seconds(MAX_GAP_SECONDS + 1);
-    await stack.call('POST', '/api/run/beat', { token: late, distance: 0 });
-    assert.equal(await runStatus(stack, late), 'unverified');
+    const token = await stack.start();
+    stack.clock.now += seconds(60);
+    await stack.call('POST', '/api/run/beat', { token, distance: 400 });
+    // Forty minutes with the page away, then it comes back and checks in again.
+    stack.clock.now += seconds(40 * 60);
+    await stack.call('POST', '/api/run/beat', { token, distance: 900 });
+    assert.equal(await runStatus(stack, token), 'registered');
+    stack.clock.now += seconds(10);
+    const reply = await stack.call('POST', '/api/score', { token, distance: 1000, name: 'KID' });
+    assert.equal(reply.body.accepted, true);
+  } finally { await stack.close(); }
+});
+
+test('TC-05b a run that comes back after a restart with a slightly older distance than the last check-in stays verified', async () => {
+  const stack = await makeStack();
+  try {
+    const token = await stack.start();
+    stack.clock.now += seconds(60);
+    await stack.call('POST', '/api/run/beat', { token, distance: 500 });
+    // The saved copy of the run was a few seconds older than the last check-in.
+    stack.clock.now += seconds(30);
+    await stack.call('POST', '/api/run/beat', { token, distance: 460 });
+    assert.equal(await runStatus(stack, token), 'registered');
+    stack.clock.now += seconds(5);
+    assert.equal((await stack.call('POST', '/api/score', { token, distance: 520, name: 'KID' })).body.accepted, true);
   } finally { await stack.close(); }
 });
 
@@ -122,7 +139,6 @@ test('TC-10 a run older than the longest run is refused as too long; exactly on 
   try {
     const exact = await stack.start();
     stack.clock.now += seconds(MAX_RUN_SECONDS);
-    // Exactly at the limit the run is not too long (the silence rule refuses it instead, as no heartbeat came).
     const onLimit = await stack.call('POST', '/api/score', { token: exact, distance: 10, name: 'SLOW' });
     assert.notEqual(onLimit.body.reason, 'too-long');
     const over = await stack.start();

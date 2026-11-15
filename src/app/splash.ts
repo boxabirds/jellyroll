@@ -4,6 +4,7 @@
  */
 import type * as THREE from 'three/webgpu';
 import type { LetterStage } from '../world/jelly-letters/letter-stage.ts';
+import { canFullscreen, enterFullscreen, isIOS, isInstalled } from './fullscreen.ts';
 import { versionLabel } from '../shared/version.ts';
 import { GAME_REPO_URL, JELLY_TECH_AUTHOR, JELLY_TECH_URL, SPLASH_TITLE } from './splash-links.ts';
 
@@ -33,6 +34,11 @@ export class Splash {
   private readonly play = document.createElement('button');
   private timers: number[] = [];
   private readonly resume = document.createElement('button');
+  private readonly table = document.createElement('button');
+  /** Opens the world table over this screen. */
+  onTable: () => void = () => {};
+  /** True while something else (the table) is on top and has the keys. */
+  blocked: () => boolean = () => false;
   private done: ((choice: 'play' | 'continue') => void) | null = null;
 
   constructor(private readonly letters: LetterStage, private readonly camera: THREE.PerspectiveCamera) {
@@ -58,15 +64,24 @@ export class Splash {
     this.play.type = 'button'; this.play.className = 'sp-play';
     this.play.innerHTML = 'Play <kbd>Enter</kbd>';
     this.resume.type = 'button'; this.resume.className = 'sp-resume'; this.resume.hidden = true;
+    this.table.type = 'button'; this.table.className = 'sp-table';
+    this.table.innerHTML = 'Top rolls <kbd>T</kbd>';
     const bottom = document.createElement('div');
     bottom.className = 'sp-bottom';
     const version = document.createElement('p');
     version.className = 'sp-version'; version.textContent = versionLabel();
-    bottom.append(credits, this.resume, this.play, version);
+    // iPhone browsers cannot go full screen; saying how to lose the toolbars is all that can be done.
+    const install = document.createElement('p');
+    install.className = 'sp-install'; install.hidden = !(isIOS() && !isInstalled());
+    install.textContent = 'For full screen: Share, then Add to Home Screen.';
+    bottom.append(credits, this.resume, this.play, this.table, install, version);
     this.root.append(top, bottom);
     document.body.append(this.root);
-    this.play.addEventListener('click', () => this.finish('play'));
-    this.resume.addEventListener('click', () => this.finish('continue'));
+    // Android browsers allow full screen from a tap: the Play tap is that tap.
+    const tapped = (choice: 'play' | 'continue') => () => { if (matchMedia('(pointer: coarse)').matches && canFullscreen()) void enterFullscreen(); this.finish(choice); };
+    this.play.addEventListener('click', tapped('play'));
+    this.resume.addEventListener('click', tapped('continue'));
+    this.table.addEventListener('click', () => { this.table.blur(); this.onTable(); });
   }
 
   get isOpen(): boolean { return this.root.classList.contains('shown'); }
@@ -107,6 +122,8 @@ export class Splash {
   }
 
   private readonly keydown = (event: KeyboardEvent) => {
+    if (this.blocked()) return;
+    if (event.key === 't' || event.key === 'T') { event.preventDefault(); event.stopImmediatePropagation(); this.onTable(); return; }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     // On a link, Enter follows the link; everywhere else it plays.
     if ((event.target as HTMLElement | null)?.closest('a')) return;

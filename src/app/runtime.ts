@@ -297,6 +297,8 @@ export async function startGame(stage: (message: string) => void, fail: (reason:
   const snapshot = (): RunSnapshot => ({
     version: SNAPSHOT_VERSION, savedAt: Date.now(), ball, frost: frostPatches, token: scores.session.runToken, debugUsed: scores.session.debugUsed,
   });
+  titleScreen.onTable = () => scores.showTable();
+  titleScreen.blocked = () => scores.board.isOpen;
   const runInProgress = () => !demoMode && !ball.wornOut && !titleScreen.isOpen && ball.distance >= RESUME_MIN_METRES;
   const saveNow = () => { if (runInProgress()) saver.save(performance.now(), snapshot); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });

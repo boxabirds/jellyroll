@@ -204,8 +204,8 @@ unless the tree is clean and HEAD is what `origin/main` has, and it appends each
 
 A roll in progress is saved every three seconds (and the moment the page is hidden or the graphics are lost) on a worker thread, to
 IndexedDB, so the page only copies a small message. If the graphics, the page or the tab is lost, the first screen offers
-"Continue your roll" for the next four minutes (the score server stops trusting a run that has been silent for five); "New roll"
-starts again. A roll that has ended, or is under 30 m, is not saved, and the server still checks a resumed roll like any other.
+"Continue your roll" for the next hour; "New roll" starts again. Silence between check-ins (a hidden tab, a locked phone, a crash) never
+counts against a roll: only a distance top speed could not cover does, a run over six hours old, and the debug keys. A roll that has ended, or is under 30 m, is not saved, and the server still checks a resumed roll like any other.
 
 ### Debug keys
 

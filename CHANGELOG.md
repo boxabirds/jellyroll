@@ -4,6 +4,18 @@ Versions follow [semantic versioning](https://semver.org): the minor number goes
 for fixes only. The version lives in `package.json`; the deploy script puts it, with the commit it was built from, on the first
 screen, in the browser console and in `/api/health`.
 
+## 0.2.1
+
+- Full screen on phones: a web manifest and the iOS app tags, so the game can be added to the home screen and opens with no browser toolbars (the
+  only way on an iPhone). On Android the Play tap goes full screen and a button toggles it. iPhones see a one-line hint on the title screen.
+
+- A "Top rolls" button (and the T key) on the first screen opens the world table.
+- Fix: a roll that had been quiet for five minutes (page in the background, locked phone, crash and restart) was refused with "couldn't be
+  checked", as was a restart from a saved copy a little behind the last check-in. Neither counts against a roll any more; a saved roll is
+  offered back for an hour, and a roll may be up to six hours old. Only the debug keys, an impossible distance and a forged or reused
+  token keep a roll off the table. The refusal message says more.
+- Fix: dragging a finger off the screen, or the page losing focus, left the stick or jump button held.
+
 ## 0.2.0
 
 First version on the live site, https://jellyroll.away.software.

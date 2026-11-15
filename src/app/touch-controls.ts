@@ -4,6 +4,7 @@
  * power-ups), and small buttons for tilt steering and sound (left edge). Everything is translucent so the hill shows through. Each control
  * tracks its own finger, so the stick and the buttons work together.
  */
+import { canFullscreen, isInstalled, toggleFullscreen } from './fullscreen.ts';
 import { stickValue, type StickValue } from './touch-math.ts';
 import type { Input } from './input.ts';
 import type { TiltSensor } from './tilt.ts';
@@ -40,6 +41,9 @@ export class TouchControls {
         <button type="button" class="touch-small" data-sound aria-label="Mute sound" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m15 9 6 6m0-6-6 6"/></svg>
         </button>
+        <button type="button" class="touch-small" data-fullscreen aria-label="Full screen" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        </button>
       </div>
       <div class="touch-buttons">
         <button type="button" class="touch-jump" data-jump aria-label="Jump">
@@ -55,12 +59,34 @@ export class TouchControls {
     zone.addEventListener('pointermove', this.stickMove);
     zone.addEventListener('pointerup', this.stickUp);
     zone.addEventListener('pointercancel', this.stickUp);
+    zone.addEventListener('lostpointercapture', this.stickUp);
+
+    const full = this.root.querySelector('[data-fullscreen]') as HTMLButtonElement;
+    full.hidden = !canFullscreen() || isInstalled();
+    full.addEventListener('click', () => { void toggleFullscreen(); });
+    document.addEventListener('fullscreenchange', () => full.classList.toggle('on', Boolean(document.fullscreenElement)));
 
     const jump = this.root.querySelector('[data-jump]') as HTMLElement;
     jump.addEventListener('pointerdown', event => { this.touch(); jump.setPointerCapture(event.pointerId); jump.classList.add('down'); this.input.setTouchJump(true); });
     const release = () => { jump.classList.remove('down'); this.input.setTouchJump(false); };
     jump.addEventListener('pointerup', release);
     jump.addEventListener('pointercancel', release);
+    jump.addEventListener('lostpointercapture', release);
+
+    // An up event can go missing (a swipe from the screen edge, the browser's own gestures, a notification, switching apps). A held
+    // control would then stay held, so every way a finger can vanish lets go of both controls.
+    this.releaseAll = () => { this.stickUp(); release(); };
+    const letGo = () => this.releaseAll();
+    window.addEventListener('blur', letGo);
+    window.addEventListener('pagehide', letGo);
+    window.addEventListener('orientationchange', letGo);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+    window.addEventListener('touchend', event => { if (event.touches.length === 0) letGo(); }, true);
+    window.addEventListener('touchcancel', event => { if (event.touches.length === 0) letGo(); }, true);
+    // A finger dragged off the page is not heard again: past the edge of the window counts as lifting it.
+    window.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch' && (event.clientX < 0 || event.clientY < 0 || event.clientX > innerWidth || event.clientY > innerHeight)) letGo();
+    }, true);
 
     const tiltButton = this.root.querySelector('[data-tilt]') as HTMLElement;
     tiltButton.addEventListener('click', async () => {
@@ -100,8 +126,11 @@ export class TouchControls {
     this.onFirstTouch();
   }
 
+  /** Lets go of the stick and the jump button (set up with the buttons). */
+  private releaseAll: () => void = () => {};
+
   private readonly stickDown = (event: PointerEvent) => {
-    if (this.stickPointer !== -1) return;
+    // A new finger on the stick replaces one whose lift was never heard.
     this.touch();
     this.stickPointer = event.pointerId;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -122,8 +151,8 @@ export class TouchControls {
     this.base.classList.add('held');
   };
 
-  private readonly stickUp = (event: PointerEvent) => {
-    if (event.pointerId !== this.stickPointer) return;
+  private readonly stickUp = (event?: PointerEvent) => {
+    if (event && event.pointerId !== this.stickPointer) return;
     this.stickPointer = -1;
     this.input.setStick(0, 0);
     this.knob.style.transform = 'translate(0, 0)';
