@@ -229,8 +229,8 @@ html.touch .touch-only { display: block; }
   .toast { top: 64px; }
 }
 
-/* The cursor stays out of the way unless Escape asks for it. */
-html:not(.show-cursor), html:not(.show-cursor) * { cursor: none !important; }
+/* The cursor stays out of the way unless Escape asks for it, or the game has failed and "Try again" must be found. */
+html:not(.show-cursor):not(.game-failed), html:not(.show-cursor):not(.game-failed) * { cursor: none !important; }
 
 .badges {
   position: fixed; top: 20px; left: 24px; display: flex; gap: 8px; align-items: flex-start; z-index: 5;

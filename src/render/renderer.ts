@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { InterruptedError, UnsupportedError } from './unsupported.ts';
+import { fixViewportTextures } from './viewport-texture-fix.ts';
 
 /** Hard cap on physical pixels; DPR may fall below 1 on huge viewports. */
 /** (Set by the performance budget: at 3 million pixels the GPU alone took a whole frame on a laptop; see scripts/perf.py.) */
@@ -14,6 +15,7 @@ export const MAX_DEVICE_PIXEL_RATIO = 1.7;
 const TONE_MAPPING_EXPOSURE = 1.05;
 
 export async function createRenderer(fail: (e: unknown) => void) {
+  fixViewportTextures();
   if (!window.isSecureContext) throw new UnsupportedError('insecure', 'Please open this game over HTTPS or localhost.');
   if (!navigator.gpu) throw new UnsupportedError('no-webgpu', 'This browser does not support WebGPU (navigator.gpu is missing).');
   // A browser can have WebGPU and still no usable graphics hardware (a blocklisted GPU, acceleration turned off).

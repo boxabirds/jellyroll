@@ -58,6 +58,12 @@ function startAgainWhenBack() {
 
 console.info(`[Jellyland] ${versionLabel()} · built ${BUILD_TIME}`);
 
+/** Show "Try again" with the keyboard on it, so Enter works even when the mouse is no help. */
+function showRetry() {
+  const retry = document.querySelector<HTMLButtonElement>('#retry')!;
+  retry.hidden = false; retry.focus();
+}
+
 let stage = 'Loading the game', failed = false, game: { stop: () => void } | undefined;
 function fail(reason: unknown) {
   if (failed) return; failed = true;
@@ -65,6 +71,8 @@ function fail(reason: unknown) {
   // The game saves the run it was in before it stops, so Try again can carry on from here.
   if (error instanceof InterruptedError) window.dispatchEvent(new Event(INTERRUPTED_EVENT));
   game?.stop();
+  // The cursor is hidden while playing: give it back for good, or the player cannot find "Try again" (nothing else can show it now).
+  document.documentElement.classList.add('game-failed');
   document.querySelector('#loading')!.classList.remove('hidden');
   document.querySelector('#loading')!.classList.add('failed');
   if (error instanceof UnsupportedError) {
@@ -74,7 +82,7 @@ function fail(reason: unknown) {
     document.querySelector('#loading h2')!.textContent = copy.title;
     document.querySelector('#load-message')!.textContent = copy.message;
     const hint = document.querySelector<HTMLParagraphElement>('#load-hint')!; hint.hidden = false; hint.textContent = copy.hint;
-    document.querySelector<HTMLButtonElement>('#retry')!.hidden = false;
+    showRetry();
     console.warn(`[Jellyland] ${error.message}`);
     return;
   }
@@ -85,7 +93,7 @@ function fail(reason: unknown) {
   if (interrupted) { const hint = document.querySelector<HTMLParagraphElement>('#load-hint')!; hint.hidden = false; hint.textContent = INTERRUPTED_COPY.hint; }
   const fatal = document.querySelector<HTMLPreElement>('#fatal')!; fatal.hidden = false;
   fatal.textContent = `${stage}\n${error.message}\n\n${versionLabel()}\nViewport: ${innerWidth} × ${innerHeight} · DPR ${devicePixelRatio}\n${navigator.userAgent}`;
-  document.querySelector<HTMLButtonElement>('#retry')!.hidden = false;
+  showRetry();
   console.error(`[Jellyland / ${stage}]`, error);
 }
 window.addEventListener('error', event => fail(event.error || event.message));

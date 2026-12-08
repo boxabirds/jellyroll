@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the minor number goes
 for fixes only. The version lives in `package.json`; the deploy script puts it, with the commit it was built from, on the first
 screen, in the browser console and in `/api/health`.
 
+## 0.2.2
+
+- Fix: the game could stop with "A little hiccup" (a WebGPU "texture copy range" error) after the window changed size, as when leaving
+  full screen, while the giant letters were on screen. three.js kept one size for all its see-through copies of the picture, so one of
+  them was never remade at the new size. Each now keeps its own.
+- Fix: on the failure screen the mouse pointer stayed hidden, so "Try again" could not be found and the browser had to be closed. The
+  pointer now comes back, and "Try again" has the keyboard focus, so Enter works too.
+
 ## 0.2.1
 
 - Full screen on phones: a web manifest and the iOS app tags, so the game can be added to the home screen and opens with no browser toolbars (the
