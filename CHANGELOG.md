@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the minor number goes
 for fixes only. The version lives in `package.json`; the deploy script puts it, with the commit it was built from, on the first
 screen, in the browser console and in `/api/health`.
 
+## 0.3.0
+
+- "Under the hood", a separate page at `/under-the-hood/` that explains how the game works, in chapters: the jelly, the world and its
+  path, the six biomes, power-ups, sound, the score referee, and credits. It plays short recorded clips of the game. The game itself
+  never loads it.
+
 ## 0.2.2
 
 - Fix: the game could stop with "A little hiccup" (a WebGPU "texture copy range" error) after the window changed size, as when leaving

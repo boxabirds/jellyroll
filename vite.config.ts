@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const git = (command: string): string => {
@@ -17,6 +18,10 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
     __GIT_SHA__: JSON.stringify(dirty ? `${sha}+changes` : sha),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
+  build: {
+    // The game, and the "under the hood" explainer (its own page, which the game never loads).
+    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), hood: fileURLToPath(new URL('./under-the-hood/index.html', import.meta.url)) } },
   },
   server: {
     // Reachable from outside the machine and from hosted preview domains (Replit, tunnels).

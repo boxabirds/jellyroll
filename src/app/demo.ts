@@ -5,7 +5,7 @@
  */
 import { addBee } from '../game/bees.ts';
 import { autoSteer } from '../game/autopilot.ts';
-import { BIOME_LENGTH, CAVE, ICE, LAVA, SCREE, firstStretchOf } from '../game/biomes.ts';
+import { BIOME_LENGTH, CAVE, DUNES, ICE, LAVA, SCREE, firstStretchOf } from '../game/biomes.ts';
 import { wantPowerup, type Ball, type ControlInput } from '../game/physics.ts';
 import { POWERUP_FREEZE, POWERUP_GLASS, POWERUP_MAGNET, POWERUP_SEEDS, START_RADIUS } from '../game/tuning.ts';
 
@@ -18,6 +18,8 @@ const DEMO_BEES = 4;
 /** Where in a stretch the scenes begin (metres), and how far before the cave's mouth the cave scene starts. */
 const INTO_STRETCH = 300;
 const BEFORE_CAVE = 90;
+/** How far inside the cave the plain cave roll starts (metres). */
+const INSIDE_CAVE = 300;
 /** The meadow pond used for the splash scene, found by searching the world: where to start (metres), and how far from the middle the pond lies. It is 12 m long, with the start a good run before it. */
 const POND_START = 8150;
 const POND_OFFSET = -4.5;
@@ -50,6 +52,8 @@ interface Scene {
   lane?: number;
   /** Timed events: each runs once its time has come; one that returns false is tried again next frame (it is waiting for something). */
   events: [number, (hooks: DemoHooks) => void | boolean][];
+  /** Not in the demo's own loop: only played when asked for by number (?scenes=), for the clips of the "under the hood" page. */
+  hidden?: boolean;
 }
 
 const give = (slot: number) => (hooks: DemoHooks) => { hooks.ball.stock[slot]++; wantPowerup(hooks.ball, slot); };
@@ -68,6 +72,10 @@ export const SCENES: readonly Scene[] = [
   { title: 'Lava', text: 'Embers, steam and fire, and still it rolls.', seconds: 15, s: firstStretchOf(LAVA) * BIOME_LENGTH + INTO_STRETCH, events: [] },
   { title: 'Freeze the water', text: 'A freeze ray turns a pond to solid ice.', seconds: 14, s: FROZEN_POND_START - FREEZE_RUN_UP, lane: FROZEN_POND_OFFSET, lateral: FROZEN_POND_OFFSET, events: [[0.5, hooks => (-hooks.ball.z < FROZEN_POND_START - FREEZE_RANGE ? false : give(POWERUP_FREEZE)(hooks))]] },
   { title: 'Into the fog', text: 'Some days the scree whites out.', seconds: 16, s: FOG_EVENT_START + FOG_LEAD_IN, events: [] },
+  // Plain rolls through a biome, nothing given: the biome panels of the "under the hood" page.
+  { title: 'Scree', text: 'Narrow, rough and rocky.', seconds: 12, s: firstStretchOf(SCREE) * BIOME_LENGTH + INTO_STRETCH, events: [], hidden: true },
+  { title: 'Dunes', text: 'Big swells under a gold sun.', seconds: 12, s: firstStretchOf(DUNES) * BIOME_LENGTH + INTO_STRETCH, events: [], hidden: true },
+  { title: 'In the cave', text: 'Lit only by what glows.', seconds: 12, s: firstStretchOf(CAVE) * BIOME_LENGTH + INSIDE_CAVE, events: [], hidden: true },
 ];
 
 /**
@@ -78,7 +86,7 @@ function chosenScenes(): { order: number[]; cap: number } {
   const params = new URLSearchParams(location.search);
   const listed = (params.get('scenes') ?? '').split(',').map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < SCENES.length);
   const cap = Number(params.get('seconds'));
-  return { order: listed.length > 0 ? listed : SCENES.map((_, index) => index), cap: Number.isFinite(cap) && cap > 0 ? cap : Number.POSITIVE_INFINITY };
+  return { order: listed.length > 0 ? listed : SCENES.flatMap((scene, index) => scene.hidden ? [] : [index]), cap: Number.isFinite(cap) && cap > 0 ? cap : Number.POSITIVE_INFINITY };
 }
 
 export class Demo {

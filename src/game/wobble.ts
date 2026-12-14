@@ -8,8 +8,8 @@ import { clamp } from './noise.ts';
 import type { Ball } from './physics.ts';
 
 const TAU = Math.PI * 2;
-const SQUASH_FREQUENCY_HZ = 5.5;
-const SQUASH_DAMPING_RATIO = 0.2;
+export const SQUASH_FREQUENCY_HZ = 5.5;
+export const SQUASH_DAMPING_RATIO = 0.2;
 /** Resting compression while sitting on the ground, as a fraction of radius. */
 const SQUASH_GROUNDED = 0.07;
 /** Slight elongation while in the air. */

@@ -48,10 +48,10 @@ test('told to hold a line, it holds it', () => {
 
 test('every demo scene starts in the biome it is about, and the splash scene really does roll through a pond', async () => {
   const { SCENES } = await import('../src/app/demo.ts');
-  const { BIOMES, CAVE, ICE, LAVA, MEADOW, SCREE, dominantBiome } = await import('../src/game/biomes.ts');
+  const { BIOMES, CAVE, DUNES, ICE, LAVA, MEADOW, SCREE, dominantBiome } = await import('../src/game/biomes.ts');
   const { createHazardSample, isLiquidKind } = await import('../src/game/hazards.ts');
   const { holeEffectAt } = await import('../src/game/terrain.ts');
-  const wanted: Record<string, number> = { 'Roll through it': MEADOW, 'Bring friends': MEADOW, 'Go solid': SCREE, 'Make a splash': MEADOW, 'Sow a garden': MEADOW, 'Slide on ice': ICE, 'Into the cave': CAVE, Lava: LAVA, 'Freeze the water': MEADOW, 'Into the fog': SCREE };
+  const wanted: Record<string, number> = { 'Roll through it': MEADOW, 'Bring friends': MEADOW, 'Go solid': SCREE, 'Make a splash': MEADOW, 'Sow a garden': MEADOW, 'Slide on ice': ICE, 'Into the cave': CAVE, Lava: LAVA, 'Freeze the water': MEADOW, 'Into the fog': SCREE, Scree: SCREE, Dunes: DUNES, 'In the cave': CAVE };
   assert.equal(SCENES.length, Object.keys(wanted).length);
   for (const scene of SCENES) {
     // The cave scene starts just outside its mouth, so look a little way in.

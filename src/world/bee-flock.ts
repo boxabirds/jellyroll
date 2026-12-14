@@ -11,7 +11,8 @@ import { BEE_MAX } from '../game/tuning.ts';
 import { beatWings, createBee, createBeeMaterials, type BeeModel } from './bee-model.ts';
 
 /** How big a bee is drawn, relative to the model (which is a little under 30 cm). */
-const SCALE = 3;
+export const BEE_SCALE = 3;
+const SCALE = BEE_SCALE;
 /** Points along a contrail, how often one is laid down (seconds), how wide the ribbon is at the bee, and how opaque. */
 const TRAIL_POINTS = 24;
 const POINT_GAP_SECONDS = 0.011;

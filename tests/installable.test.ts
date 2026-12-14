@@ -17,3 +17,11 @@ test('the page links the manifest and tells iOS it is an app', () => {
   const touchIcon = /rel="apple-touch-icon" href="([^"]+)"/.exec(html);
   assert.ok(touchIcon && existsSync(`public${touchIcon[1]}`));
 });
+
+test('every file the site serves is under Cloudflare\'s 25 MiB limit for one asset (a clip over it would stop the deploy)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const LIMIT = 25 * 1024 * 1024;
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? walk(path) : [path]; });
+  for (const file of walk('public')) assert.ok(statSync(file).size < LIMIT, `${file} is ${(statSync(file).size / 1024 / 1024).toFixed(1)} MiB`);
+});

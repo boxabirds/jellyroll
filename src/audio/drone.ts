@@ -22,8 +22,8 @@ export const JP8 = {
 const WAVE_SAW = 1;
 const CHORUS_BOTH = 3;
 /** Filter cutoff (Hz) at a crawl and at full rush, and the speed (m/s) that counts as full rush. */
-const CUTOFF_SLOW = 320;
-const CUTOFF_FAST = 3200;
+export const CUTOFF_SLOW = 320;
+export const CUTOFF_FAST = 3200;
 const RUSH_SPEED = CRUISE_SPEED;
 
 /** Two detuned saws through a soft filter, with very slow attack and a drifting LFO. */
